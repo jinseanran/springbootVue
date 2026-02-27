@@ -27,26 +27,26 @@
     <section class="categories">
       <div class="categories-container">
         <div class="category-card" @click="goToProjects('教育助学')">
-          <div class="category-image" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
-            <span class="category-emoji">📚</span>
+          <div class="category-image">
+            <img src="/教育助学.png" alt="教育助学" class="category-img" />
           </div>
           <div class="category-name">教育助学</div>
         </div>
         <div class="category-card" @click="goToProjects('医疗救助')">
-          <div class="category-image" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
-            <span class="category-emoji">🏥</span>
+          <div class="category-image">
+            <img src="/医疗救助.png" alt="医疗救助" class="category-img" />
           </div>
           <div class="category-name">医疗救助</div>
         </div>
         <div class="category-card" @click="goToProjects('扶贫济困')">
-          <div class="category-image" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
-            <span class="category-emoji">🤝</span>
+          <div class="category-image">
+            <img src="/扶贫救济.png" alt="扶贫济困" class="category-img" />
           </div>
           <div class="category-name">扶贫济困</div>
         </div>
         <div class="category-card" @click="goToProjects('环保公益')">
-          <div class="category-image" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
-            <span class="category-emoji">🌍</span>
+          <div class="category-image">
+            <img src="/环保公益.png" alt="环保公益" class="category-img" />
           </div>
           <div class="category-name">环保公益</div>
         </div>
@@ -214,14 +214,17 @@ const goToProjects = (category) => {
 
 .category-image {
   width: 100%;
-  height: 220px;
+  aspect-ratio: 1 / 1;
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
 }
 
-.category-emoji {
-  font-size: 80px;
+.category-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .category-name {

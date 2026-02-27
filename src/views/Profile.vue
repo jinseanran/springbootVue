@@ -4,17 +4,7 @@
       <el-col :xs="24" :md="8">
         <el-card class="info-card">
           <div class="avatar-section">
-            <el-upload
-              class="avatar-uploader"
-              :show-file-list="false"
-              :on-success="handleAvatarSuccess"
-              :before-upload="beforeAvatarUpload"
-              :action="uploadUrl"
-              :headers="uploadHeaders"
-            >
-              <el-avatar :size="100" :src="getFullImageUrl(userInfo?.avatar || '/default-avatar.jpg')" />
-              <div class="avatar-tip">点击更换头像</div>
-            </el-upload>
+            <el-avatar :size="100" :src="getFullImageUrl(userInfo?.avatar)" />
             <h3>{{ userInfo?.realName || userInfo?.username }}</h3>
             <el-tag :type="userInfo?.role === 1 ? 'danger' : 'primary'">
               {{ userInfo?.role === 1 ? '管理员' : '普通用户' }}
@@ -35,59 +25,70 @@
       </el-col>
       
       <el-col :xs="24" :md="16">
-        <el-card>
-          <template #header>
-            <div class="card-header">
-              <span>个人信息</span>
-            </div>
-          </template>
+        <el-tabs v-model="activeTab">
+          <el-tab-pane label="个人信息" name="info">
+            <el-card>
+              <el-form :model="form" ref="formRef" label-width="100px">
+                <el-form-item label="用户名">
+                  <el-input v-model="form.username" disabled />
+                </el-form-item>
+                <el-form-item label="真实姓名">
+                  <el-input v-model="form.realName" placeholder="请输入真实姓名" />
+                </el-form-item>
+                <el-form-item label="手机号">
+                  <el-input v-model="form.phone" placeholder="请输入手机号" />
+                </el-form-item>
+                <el-form-item label="邮箱">
+                  <el-input v-model="form.email" placeholder="请输入邮箱" />
+                </el-form-item>
+                <el-form-item>
+                  <el-button type="primary" @click="handleSave" :loading="loading">
+                    保存修改
+                  </el-button>
+                </el-form-item>
+              </el-form>
+            </el-card>
+          </el-tab-pane>
           
-          <el-form :model="form" ref="formRef" label-width="100px">
-            <el-form-item label="用户名">
-              <el-input v-model="form.username" disabled />
-            </el-form-item>
-            <el-form-item label="真实姓名">
-              <el-input v-model="form.realName" placeholder="请输入真实姓名" />
-            </el-form-item>
-            <el-form-item label="手机号">
-              <el-input v-model="form.phone" placeholder="请输入手机号" />
-            </el-form-item>
-            <el-form-item label="邮箱">
-              <el-input v-model="form.email" placeholder="请输入邮箱" />
-            </el-form-item>
-            <el-form-item>
-              <el-button type="primary" @click="handleSave" :loading="loading">
-                保存修改
-              </el-button>
-            </el-form-item>
-          </el-form>
-        </el-card>
+          <el-tab-pane label="修改密码" name="password">
+            <el-card>
+              <el-form :model="passwordForm" ref="passwordFormRef" label-width="100px">
+                <el-form-item label="原密码">
+                  <el-input v-model="passwordForm.oldPassword" type="password" placeholder="请输入原密码" show-password />
+                </el-form-item>
+                <el-form-item label="新密码">
+                  <el-input v-model="passwordForm.newPassword" type="password" placeholder="请输入新密码" show-password />
+                </el-form-item>
+                <el-form-item label="确认密码">
+                  <el-input v-model="passwordForm.confirmPassword" type="password" placeholder="请再次输入新密码" show-password />
+                </el-form-item>
+                <el-form-item>
+                  <el-button type="primary" @click="handleChangePassword" :loading="passwordLoading">
+                    修改密码
+                  </el-button>
+                </el-form-item>
+              </el-form>
+            </el-card>
+          </el-tab-pane>
+        </el-tabs>
       </el-col>
     </el-row>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/store/user'
 import request from '@/utils/request'
 
 const userStore = useUserStore()
 const formRef = ref(null)
+const passwordFormRef = ref(null)
 const loading = ref(false)
+const passwordLoading = ref(false)
 const userInfo = ref(null)
-
-const uploadUrl = computed(() => {
-  const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8083/api'
-  return baseUrl + '/file/upload'
-})
-
-const uploadHeaders = computed(() => {
-  return {
-    'Authorization': 'Bearer ' + userStore.token
-  }
-})
+const activeTab = ref('info')
 
 const getFullImageUrl = (url) => {
   if (!url) return ''
@@ -107,51 +108,11 @@ const form = reactive({
   avatar: ''
 })
 
-const beforeAvatarUpload = (file) => {
-  const isImage = file.type.startsWith('image/')
-  const isLt2M = file.size / 1024 / 1024 < 2
-
-  if (!isImage) {
-    ElMessage.error('只能上传图片文件!')
-    return false
-  }
-  if (!isLt2M) {
-    ElMessage.error('图片大小不能超过 2MB!')
-    return false
-  }
-  return true
-}
-
-const handleAvatarSuccess = async (response, file) => {
-  console.log('上传响应:', response)
-  let avatarUrl = ''
-  if (response.code === 200 || response.code === 0) {
-    if (response.data) {
-      avatarUrl = response.data.url || response.data
-    } else if (response.url) {
-      avatarUrl = response.url
-    }
-  }
-  
-  if (!avatarUrl) {
-    ElMessage.error('上传失败，请重试')
-    return
-  }
-  
-  form.avatar = avatarUrl
-  if (userInfo.value) {
-    userInfo.value.avatar = avatarUrl
-  }
-  
-  try {
-    await request.put('/user/update', { avatar: avatarUrl })
-    userStore.setUserInfo({ ...userStore.userInfo, avatar: avatarUrl })
-    ElMessage.success('头像更新成功!')
-  } catch (error) {
-    console.error('更新用户信息失败:', error)
-    ElMessage.error('更新失败')
-  }
-}
+const passwordForm = reactive({
+  oldPassword: '',
+  newPassword: '',
+  confirmPassword: ''
+})
 
 const loadUserInfo = async () => {
   try {
@@ -187,6 +148,42 @@ const handleSave = async () => {
   }
 }
 
+const handleChangePassword = async () => {
+  if (!passwordForm.oldPassword) {
+    ElMessage.warning('请输入原密码')
+    return
+  }
+  if (!passwordForm.newPassword) {
+    ElMessage.warning('请输入新密码')
+    return
+  }
+  if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+    ElMessage.warning('两次输入的密码不一致')
+    return
+  }
+  if (passwordForm.newPassword.length < 6) {
+    ElMessage.warning('新密码长度不能少于6位')
+    return
+  }
+
+  passwordLoading.value = true
+  try {
+    await request.put('/user/change-password', {
+      oldPassword: passwordForm.oldPassword,
+      newPassword: passwordForm.newPassword
+    })
+    ElMessage.success('密码修改成功，请重新登录')
+    passwordForm.oldPassword = ''
+    passwordForm.newPassword = ''
+    passwordForm.confirmPassword = ''
+    userStore.logout()
+  } catch (error) {
+    console.error(error)
+  } finally {
+    passwordLoading.value = false
+  }
+}
+
 onMounted(() => {
   loadUserInfo()
 })
@@ -198,30 +195,6 @@ onMounted(() => {
     .avatar-section {
       text-align: center;
       padding: 20px 0;
-
-      .avatar-uploader {
-        cursor: pointer;
-        display: inline-block;
-
-        :deep(.el-upload) {
-          border: 2px dashed var(--el-border-color);
-          border-radius: 50%;
-          transition: all 0.3s ease;
-          background: linear-gradient(135deg, #f5f7fa 0%, #e4e7ed 100%);
-          
-          &:hover {
-            border-color: var(--el-color-primary);
-            background: linear-gradient(135deg, #ecf5ff 0%, #d9ecff 100%);
-          }
-        }
-
-        .avatar-tip {
-          margin-top: 12px;
-          font-size: 14px;
-          color: #409EFF;
-          font-weight: 500;
-        }
-      }
 
       h3 {
         margin: 16px 0 8px 0;
